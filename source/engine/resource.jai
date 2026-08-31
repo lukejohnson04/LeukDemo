@@ -1,7 +1,4 @@
 
-
-
-
 Resource_Header :: struct {
     MAX_PATH_LENGTH :: 128;
     path: [MAX_PATH_LENGTH] u8;
@@ -115,7 +112,7 @@ load_texture_from_disk :: (resource: *Resource(Texture), path: string) {
     resource.header.modtime = modtime;
     resource.header.size = size;
 
-    using context.game_state;
+    using context.runtime;
     resource_tracker.textures[resource_tracker.texture_count] = resource;
     resource_tracker.texture_count += 1;
     assert(resource_tracker.texture_count <= Resource_Tracker.MAX_RESOURCE_COUNT);
@@ -141,7 +138,7 @@ load_shader_from_disk :: (resource: *Resource(Shader), frag_path: string, vert_p
         resource.frag_header.size = size;
     }
 
-    using context.game_state;
+    using context.runtime;
     resource_tracker.shaders[resource_tracker.shader_count] = resource;
     resource_tracker.shader_count += 1;
     assert(resource_tracker.shader_count <= Resource_Tracker.MAX_RESOURCE_COUNT);
@@ -155,7 +152,7 @@ load_mix_chunk_from_disk :: (resource: *Resource(*Mix_Chunk), path: string) {
     resource.header.modtime = modtime;
     resource.header.size = size;
 
-    using context.game_state;
+    using context.runtime;
     resource_tracker.mix_chunks[resource_tracker.mix_chunk_count] = resource;
     resource_tracker.mix_chunk_count += 1;
     assert(resource_tracker.mix_chunk_count <= Resource_Tracker.MAX_RESOURCE_COUNT);
@@ -169,7 +166,7 @@ load_mix_music_from_disk :: (resource: *Resource(*Mix_Music), path: string) {
     resource.header.modtime = modtime;
     resource.header.size = size;
 
-    using context.game_state;
+    using context.runtime;
     resource_tracker.mix_musics[resource_tracker.mix_music_count] = resource;
     resource_tracker.mix_music_count += 1;
     assert(resource_tracker.mix_chunk_count <= Resource_Tracker.MAX_RESOURCE_COUNT);
@@ -200,7 +197,7 @@ load_font_from_disk :: (resource: *Resource(Font), path: string, italic_path := 
         resource.bold_header.size = size;
     }
 
-    using context.game_state;
+    using context.runtime;
     resource_tracker.fonts[resource_tracker.font_count] = resource;
     resource_tracker.font_count += 1;
     assert(resource_tracker.font_count <= Resource_Tracker.MAX_RESOURCE_COUNT);

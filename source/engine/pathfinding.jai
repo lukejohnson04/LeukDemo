@@ -62,7 +62,7 @@ can_go_to_node :: (pos: Vector2, dir: Vector2) -> bool {
 }
 
 generate_path_tree :: (start_pos: Vector2) -> *Path_Node {
-    using context.game_state;
+    using context.runtime;
     unexplored_node_stack: Stack(*Path_Node, MAX_SIZE = 1024);
 
     start_node := array_add(*pathfinding_nodes);
@@ -138,7 +138,7 @@ path_generate :: (_start: Vector2, _end: Vector2) -> *Path {
     pathfinding_nodes: [..] Path_Node;
     pathfinding_nodes.allocator = temp;
     array_reserve(*pathfinding_nodes, 1024);
-    copy_path_tree(*pathfinding_nodes, context.game_state.pathfinding_nodes);
+    copy_path_tree(*pathfinding_nodes, context.runtime.pathfinding_nodes);
 
     unexplored_nodes: [..] *Path_Node;
     explored_nodes: [..] *Path_Node;
@@ -215,7 +215,7 @@ path_generate :: (_start: Vector2, _end: Vector2) -> *Path {
         }
     }
     if path_end != null {
-        path := add_to_array(*context.game_state.paths);
+        path := add_to_array(*context.runtime.paths);
         path.* = {};
         path.circuit = false;
 

@@ -32,7 +32,7 @@ spawn_particle :: (system: *Particle_State) -> *Particle {
 }
 
 particles_update_and_render :: (using system: *Particle_State) {
-    using context.game_state;
+    using context.runtime;
     bind_texture(texture_particles);
 
     ind := 0;

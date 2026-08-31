@@ -5,6 +5,17 @@ Texture :: struct {
     channels: s32;
 }
 
+
+Texture_Handle :: struct {
+    id: s32;
+}
+
+operator == :: (a: Texture_Handle, b: Texture_Handle) -> bool {
+    return a.id == b.id;
+}
+
+Texture_Handle_Null :: Texture_Handle.{ -1 };
+
 load_texture :: (path: string, log_errors := false) -> Texture, bool {
     tex: Texture;
 
@@ -26,8 +37,8 @@ load_texture_from_bitmap :: (data: *void, width: s32, height: s32) -> Texture {
     glBindTexture(GL_TEXTURE_2D, tex.id);
     
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, xx tex.width, xx tex.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glGenerateMipmap(GL_TEXTURE_2D);

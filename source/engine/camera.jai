@@ -91,9 +91,9 @@ rotate_around_axis :: (v: Vector3, axis: Vector3, angle: float32) -> Vector3 {
     return v *c + cross_product(a, v) * s + a * dot(a, v) * (1 - c);
 }
 
-camera_look_with_mouse :: (camera: *Camera3D, y_axis := false) {
+camera_look_with_mouse :: (camera: *Camera3D, y_axis := true) {
     using camera;
-    input := context.game_state.input;
+    input := context.runtime.input;
 
     // Mouse and joystick. Actually. Lol
     joystick_sensitivity := 2.0;
@@ -116,7 +116,7 @@ camera_look_with_mouse :: (camera: *Camera3D, y_axis := false) {
 
 camera_move_with_keys :: (camera: *Camera3D) {
     camera_speed :: 0.025;
-    input := context.game_state.input;
+    input := context.runtime.input;
 
     move_forward := camera.front;
     move_forward.y = 0;

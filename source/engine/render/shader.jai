@@ -55,6 +55,13 @@ bind_texture :: (tex: GLuint, tex_num: GLuint = 0, tex_type: GLuint = GL_TEXTURE
     glBindTexture(tex_type, tex);
 }
 
+bind_texture :: (texture: Texture_Handle, tex_num: GLuint = 0, tex_type: GLuint = GL_TEXTURE_2D) {
+    using context.runtime;
+    assert(texture != Texture_Handle_Null);
+    assert(texture.id < context.runtime.textures.count);
+    bind_texture(context.runtime.textures[texture.id].texture, tex_num, tex_type);
+}
+
 bind_texture :: (texture: Texture, tex_num: GLuint = 0, tex_type: GLuint = GL_TEXTURE_2D) {
     if tex_num != 0 {
         glActiveTexture(tex_num);

@@ -18,8 +18,8 @@ draw_texture :: (texture: Texture, source: Rect, dest: Rect) {
         dest.x, dest.y + dest.h, 0,  u1, v2
     ];
 
-    glBindVertexArray(context.game_state.intermediate_vao);
-    glBindBuffer(GL_ARRAY_BUFFER, context.game_state.intermediate_vbo);
+    glBindVertexArray(context.runtime.intermediate_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, context.runtime.intermediate_vbo);
     glBufferData(GL_ARRAY_BUFFER, size_of(float32) * 20, *vertices, GL_STATIC_DRAW);
 
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * size_of(float32), null);
