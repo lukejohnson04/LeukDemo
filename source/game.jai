@@ -68,9 +68,10 @@ update_and_render :: (game_memory: [] u8, input_state: *Input_State, window: *SD
 
     render_camera := camera;
     render_camera.pos.y += offset;
+    render_camera.pos += camera.front * player_punch_camera_zoom_offset;
     view := make_look_at_matrix(render_camera.pos, render_camera.pos + render_camera.front, camera.up, false);
     view_2d := Matrix4_Identity;
-    FOV := 45;
+    FOV := 60;
     height_ratio := cast(float32)(WINDOW_WIDTH) / cast(float32)(WINDOW_HEIGHT);
     projection := make_projection_matrix(FOV * (PI/180), height_ratio, 0.1, 1000);
     projection_2d := orthographic_projection_matrix(0, WINDOW_WIDTH, WINDOW_HEIGHT, 0, -1, 1);
@@ -105,47 +106,12 @@ update_and_render :: (game_memory: [] u8, input_state: *Input_State, window: *SD
 
     base_model := model;
 
-    guy_texture := get_texture("./data/art/guy.png");
-    bind_texture(guy_texture);
-    mesh: Mesh;
-    mesh_init(*mesh);
-
-    rect: Rect;
-    // Pick rotation
-    dir_to_enemy := guy.pos - camera.pos;
-    dir_to_enemy.y = 0;
-    dir_to_enemy = normalize(dir_to_enemy);
-    angle_to_enemy := vector_to_radians({dir_to_enemy.x, dir_to_enemy.z});
-    angle_to_enemy = normalize_angle(angle_to_enemy);
-    entity_angle := vector_to_radians({guy.front.x, guy.front.z});
-    entity_angle = normalize_angle(entity_angle);
-
-    view_angle := normalize_angle(entity_angle - angle_to_enemy);
-    flip_x: bool;
-    rect.w = 152;
-    rect.h = 152;
-    // Front
-    if view_angle >= PI * 0.75 && view_angle <= PI * 1.25 {
-    } else if view_angle > PI * 1.25 && view_angle < PI * 1.75 {
-        // Left
-        rect.y += 152 * 2;
-        flip_x = true;
-    } else if view_angle >= PI * 1.75 || view_angle <= PI * 0.25 {
-        // Back
-        rect.y += 152 * 1;
-    } else if view_angle > PI * 0.25 && view_angle < PI * 0.75 {
-        // Right
-        rect.y += 152 * 2;
-    }
-
+    
     if input.just_pressed[SDL_SCANCODE_K] {
         player.item = .BANANA;
     }
 
-    mesh_generate_billboard(*mesh, rect, guy_texture, 0.5, 0.75, guy.pos, flip_x = flip_x);
-    mesh_generate(*mesh);
-    mesh_draw(*mesh);
-    mesh_free(*mesh);
+    draw_entities(entities);
 
     // Draw fists
     {
@@ -168,7 +134,8 @@ update_and_render :: (game_memory: [] u8, input_state: *Input_State, window: *SD
             } else {
                 rect.x = 9 * 320;
             }
-            print("punching\n");
+        } else if player.state == .THROWING {
+            rect.x = 12 * 320;
         } else if run_anim_playing {
             if run_anim_counter < 0.05 {
                 if run_anim_frame != 1 {
@@ -249,9 +216,9 @@ VSYNC :: true;
 #import "stb_image";
 #import "freetype";
 #load "engine/mesh.jai";
-// #load "scene.jai";
 #load "engine/camera.jai";
 #load "entity.jai";
+#load "draw_entity.jai";
 
 File_Utilities :: #import "File_Utilities";
 Random :: #import "Random";

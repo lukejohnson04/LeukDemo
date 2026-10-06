@@ -32,6 +32,7 @@ Runtime_State :: struct {
     no_clip: bool;
 
     camera: Camera3D;
+    player_punch_camera_zoom_offset: float;
     
     tweens: [..] Tween;
     entities: [..] Entity;
@@ -63,7 +64,7 @@ init_memory :: () {
     context.runtime.stack_size = 0;
 
     MAX_TEXTURES :: 128;
-    MAX_TWEENS :: 256;
+    MAX_TWEENS :: 1024;
     MAX_ENTITIES :: 128;
     
     init_array_on_stack(*textures, MAX_TEXTURES);
@@ -236,14 +237,15 @@ on_startup :: () {
     player.pos = {0, -1, 0};
 
     guy = create_entity(*entities);
+    guy.type = .GUY;
     guy.pos = {2, -1, 0};
     
 }
 
 head_bob :: () {
     using context.runtime;
-    first := create_tween(*offset, 0.0, 0.125, 0.25);
-    next := create_tween(*offset, 0.125, 0.0, 0.25);
+    first := create_tween(*offset, 0.0, 0.1, 0.25);
+    next := create_tween(*offset, 0.1, 0.0, 0.25);
     add_tween(first.handle, next.handle, tweens);
 }
 
