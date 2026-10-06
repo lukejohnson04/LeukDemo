@@ -1,7 +1,8 @@
 
 
-draw_texture :: (texture: Texture, source: Rect, dest: Rect) {
-    bind_texture(texture);
+draw_texture :: (_texture: Texture_Handle, source: Rect, dest: Rect) {
+    texture := get_texture_from_handle(_texture);
+    bind_texture(_texture);
     
     texture_size := Vector2.{xx texture.width, xx texture.height};
 

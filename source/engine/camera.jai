@@ -52,7 +52,8 @@ update_orientation_vectors :: (camera: *Camera3D) {
     camera_direction.z = sin(radians(camera.yaw)) * cos(radians(camera.pitch));
 
     front := normalize(camera_direction);
-    right := normalize(cross(front, WORLD_UP));
+    yaw_radians := radians(camera.yaw);
+    right := Vector3.{-sin(yaw_radians), 0, cos(yaw_radians)};
     up := normalize(cross(right, front));
 
     up    = normalize(rotate_around_axis(up,    front, camera.roll));
@@ -61,6 +62,22 @@ update_orientation_vectors :: (camera: *Camera3D) {
     camera.front = front;
     camera.right = right;
     camera.up = up;
+}
+
+camera_set_front :: (camera: *Camera3D, front: Vector3) {
+    assert(front != {0, 0, 0}, "Cannot set front of camera to zero vector.");
+
+    direction := normalize(front);
+    horizontal := sqrt(direction.x * direction.x +
+                       direction.z * direction.z);
+
+    camera.pitch = degrees(atan2(direction.y, horizontal));
+
+    if horizontal > 0 {
+        camera.yaw = degrees(atan2(direction.z, direction.x));
+    }
+
+    update_orientation_vectors(camera);
 }
 
 camera_look_in_direction :: (camera: *Camera3D, dir: Vector3, lock_y := false) {

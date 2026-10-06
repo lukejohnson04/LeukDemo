@@ -16,14 +16,84 @@ Runtime_State :: struct {
 
     shader_texture: Shader;
 
-    cube_mesh: Mesh; 
+    cube_mesh: Mesh;
     // Dogshit;
     world_meshes: [..] Mesh;
-    textures: [128] Texture_File_Entry;
+    textures: [..] Texture_File_Entry;
+    offset := 0.0;
 
-    test_scene: Test_Scene;
+    player: *Entity;
+    guy: *Entity;
+
+    run_anim_playing := false;
+    run_anim_counter := 0.0;
+    run_anim_frame := 0;
+
+    no_clip: bool;
+
     camera: Camera3D;
+    
+    tweens: [..] Tween;
+    entities: [..] Entity;
+
+    stack_size := 0;
+    stack_memory: *void;
+    stack_top: *void;
 }
+
+alloc_stack :: (size: s32) -> *void {
+    using context.runtime;
+    assert(context.runtime.stack_size + size < STACK_SIZE, "Error: Tried to allocate from stack but stack is full!");
+    ptr := context.runtime.stack_top;
+    context.runtime.stack_size += size;
+    context.runtime.stack_top += size;
+    assert(context.runtime.stack_top == context.runtime.stack_memory + context.runtime.stack_size, "Error: Stack top and stack_memory + stack_size are out of sync!");
+
+    return ptr;
+}
+
+STACK_SIZE :: 1024 * 1024 * 256;
+
+init_memory :: () {
+    using context.runtime;
+
+    // Init stack memory
+    context.runtime.stack_memory = context.runtime + 1;
+    context.runtime.stack_top = context.runtime.stack_memory;
+    context.runtime.stack_size = 0;
+
+    MAX_TEXTURES :: 128;
+    MAX_TWEENS :: 256;
+    MAX_ENTITIES :: 128;
+    
+    init_array_on_stack(*textures, MAX_TEXTURES);
+    init_array_on_stack(*tweens, MAX_TWEENS);
+    init_array_on_stack(*entities, MAX_ENTITIES);
+}
+
+init_array_on_stack :: (array: *[..] $T, elems: s32) {
+    array.data = alloc_stack(elems * size_of(T));
+    array.count = 0;
+    array.allocated = elems;
+    array.allocator = Allocator.{
+        proc = fixed_array_allocator,
+        data = array.data
+    };
+}
+
+fixed_array_allocator :: (
+    mode: Allocator_Mode,
+    size: s64,
+    old_size: s64,
+    old_memory: *void,
+    allocator_data: *void
+) -> *void {
+    assert (false, "Cannot allocate, it is a fixed array and out of space!");
+
+    return null;
+}
+
+
 
 Texture_File_Entry :: struct {
     is_active := 0;
@@ -33,33 +103,38 @@ Texture_File_Entry :: struct {
     char_buffer: [128] u8;
 }
 
+get_texture_from_handle :: (handle: Texture_Handle) -> Texture {
+    assert(handle.id < context.runtime.textures.count, "Error: Texture array larger than texture id!");
+    return context.runtime.textures[handle.id].texture;
+}
+
 get_texture :: (path: string) -> Texture_Handle {
     using context.runtime;
+
     for *texture: textures {
-        if texture.is_active == 0 {
-            texture.* = {};
-            texture.handle = {id = xx it_index};
-            texture.is_active = 1;
-            texture.texture = load_texture(path);
-            memcpy(texture.char_buffer.data, path.data, path.count);
-            texture.path.data = texture.char_buffer.data;
-            texture.path.count = path.count;
-
-            return texture.handle;
-        }
-
         if path == texture.path {
             return texture.handle;
         }
     }
 
+    texture := array_add(*textures);
+    texture.* = {};
+    texture.handle = {id = xx (textures.count - 1)};
+    texture.is_active = 1;
+    texture.texture = load_texture(path);
+    memcpy(texture.char_buffer.data, path.data, path.count);
+    texture.path.data = texture.char_buffer.data;
+    texture.path.count = path.count;
+    print("New texture added: % %\n", path.count, path);
 
-    return Texture_Handle_Null;
+    return texture.handle;
 }
 
 on_startup :: () {
     context.runtime.* = .{};
     using context.runtime;
+
+    init_memory();
 
     gl_load(*gl);
     SDL_GL_SetSwapInterval(cast(s32) VSYNC);
@@ -84,7 +159,9 @@ on_startup :: () {
 
     ptr := *file_content[0];
     mesh_count := read(*ptr, s32);
-    print("Mesh count: %\n", mesh_count);
+
+    // We must include this line. For some reason texture with id 0 does not work properly.
+    // get_texture("./data/art/caden.png");
 
     // Iterate through meshes
     for 0..mesh_count-1 {
@@ -147,7 +224,6 @@ on_startup :: () {
     if !success {
         print("Error: failed to load cube texture!\n");
     }
-    test_scene.on_ready(*test_scene);
     // if !create_shader(*shader_texture, "data/shaders/texture.frag", "data/shaders/texture.vert") {
     //     print("ERROR: Failed to load shader from disk! Frag path: %\tVert path: %\n", "huh", "erm");
     //     return;
@@ -156,6 +232,19 @@ on_startup :: () {
     // SDL_ShowCursor(0);
     // SDL_CaptureMouse(SDL_TRUE);
     // SDL_SetRelativeMouseMode(SDL_TRUE);
+    player = create_entity(*entities);
+    player.pos = {0, -1, 0};
+
+    guy = create_entity(*entities);
+    guy.pos = {2, -1, 0};
+    
+}
+
+head_bob :: () {
+    using context.runtime;
+    first := create_tween(*offset, 0.0, 0.125, 0.25);
+    next := create_tween(*offset, 0.125, 0.0, 0.25);
+    add_tween(first.handle, next.handle, tweens);
 }
 
 read :: (ptr: **u8, $T: Type) -> T {

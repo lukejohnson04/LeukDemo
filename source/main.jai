@@ -74,8 +74,12 @@ main :: () {
     LoadGameCode(*global_game_code);
 
     // 1 GB Ram
-    game_memory : *void = VirtualAlloc(null, 1024*1024*1024, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-    if game_memory == null {
+    MEMORY_SIZE :: 1024*1024*1024;
+    game_memory: [] u8;
+    game_memory.data = VirtualAlloc(null, MEMORY_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    game_memory.count = MEMORY_SIZE;
+    
+    if game_memory.data == null {
         print("Error: Failed to allocate game memory!\n");
     }
 
