@@ -269,7 +269,6 @@ entity_state :: (mode: Entity_State_Mode, state: Entity_State, entity: *Entity, 
 
         case .PUNCHING; {
             if mode == .ENTER {
-                print("Enter punch\n");
                 entity.timer = 0;
                 flag_punched_entities(entity, context.runtime.entities);
                 // Zoom effect
