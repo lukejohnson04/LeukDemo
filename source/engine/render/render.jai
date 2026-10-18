@@ -33,6 +33,29 @@ draw_texture :: (_texture: Texture_Handle, source: Rect, dest: Rect) {
     glBindVertexArray(0);
 }
 
+draw_fill_rect :: (dest: Rect) {
+    using dest;
+    vertices := float32.[
+        x,      y,      0,
+        x + w,  y,      0,
+        x + w,  y + h,  0,
+        x,      y + h,  0
+    ];
+
+    glBindVertexArray(context.runtime.intermediate_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, context.runtime.intermediate_vbo);
+    glBufferData(GL_ARRAY_BUFFER, size_of(float32) * vertices.count, vertices.data, GL_STATIC_DRAW);
+
+    // position
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * size_of(float32), null);
+    glEnableVertexAttribArray(0);
+
+    glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindVertexArray(0);
+}
+
+
 
 #load "framebuffer.jai";
 #load "texture.jai";

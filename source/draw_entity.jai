@@ -17,7 +17,7 @@ draw_entity :: (entity: *Entity) {
 
     if entity.type == .GUY {
         texture = get_texture("./data/art/guy.png");
-    } else if entity.type == .BANANA {
+    } else if entity.type == .BANANA || entity.type == .BANANA_PEEL {
         texture = get_texture("./data/art/banana.png");
     }
 
@@ -62,10 +62,14 @@ draw_entity :: (entity: *Entity) {
             rect = {0, 0, 200, 200};
             radius = 0.25;
             height = 0.25;
+        } else if entity.type == .BANANA_PEEL {
+            rect = {200, 0, 200, 200};
+            radius = 0.25;
+            height = 0.25;
         }
     } else {
-        radius = 0.5;
-        height = 0.75;
+        radius = 0.6;
+        height = 1.0;
         // Characters
         if entity.state == .PUNCHED {
             rect.x = 152;
@@ -77,20 +81,22 @@ draw_entity :: (entity: *Entity) {
             rect.x = 152 * 4;
         // } else if entity.state == .Flailing {
         //     rect.x = xx (152 * (6 + entity.frame));
-        // } else if entity.state == .Slipping {
-        //     rect.x = 152 * 8;
+        } else if entity.state == .SLIPPING {
+            rect.x = 152 * 8;
         } else if entity.state == .STANDING {
             rect.x = xx (152 * (entity.frame));
         } else if entity.state == .PUNCHING {
             rect.x = xx (152 * (18 + entity.frame));
-        // } else if entity.state == .Winding_Up_Throw {
-            // rect.x = xx (152 * 18);
-        // } else if entity.state == .Throwing {
-            // rect.x = xx (152 * 19);
+        } else if entity.state == .WINDING_UP_THROW{
+            rect.x = xx (152 * 18);
+        } else if entity.state == .THROWING {
+            rect.x = xx (152 * 19);
         }
     }
 
-    mesh_generate_billboard(*mesh, rect, texture, radius, height, entity.pos, flip_x = flip_x);
+    render_pos := entity.pos;
+    render_pos.y -= height * 0.1;
+    mesh_generate_billboard(*mesh, rect, texture, radius, height, render_pos, flip_x = flip_x);
     mesh_generate(*mesh);
     mesh_draw(*mesh);
     mesh_free(*mesh);

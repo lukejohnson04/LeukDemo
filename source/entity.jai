@@ -12,6 +12,7 @@ Entity :: struct {
 
     right_hand: bool;
     punched: bool;
+    aggravated: bool;
     punch_dir: Vector3;
     timer: float64;
 
@@ -31,7 +32,13 @@ Entity :: struct {
 Entity_Type :: enum {
     NONE :: 0;
     GUY;
+
+    FIRST_ITEM;
+
     BANANA;
+    BANANA_PEEL;
+
+    LAST_ITEM;
 }
 
 Entity_State :: enum {
@@ -43,6 +50,7 @@ Entity_State :: enum {
     STANDING_UP;
     WINDING_UP_THROW;
     THROWING;
+    SLIPPING;
 }
 
 is_player :: (entity: *Entity) -> bool {
@@ -50,7 +58,7 @@ is_player :: (entity: *Entity) -> bool {
 }
 
 is_item :: (entity: *Entity) -> bool {
-    return entity.type == .BANANA;
+    return entity.type > .FIRST_ITEM && entity.type < .LAST_ITEM;
 }
 
 // Allocate an entity and do whatever first
@@ -163,6 +171,14 @@ flat :: (a: Vector3) -> Vector3 {
     return vec;
 }
 
+distance_flat :: (pos: Vector3, pos2: Vector3) -> float {
+    comp := pos;
+    comp2 := pos2;
+    comp.y = 0;
+    comp2.y = 0;
+    return distance(comp, comp2);
+}
+
 get_punched :: (entity: *Entity, punch_dir := Vector3.{}, damage := 1) {
     entity.hp -= damage;
     if entity.hp <= 0 {
@@ -197,8 +213,38 @@ fly :: (entity: *Entity, dir: Vector3) {
     entity_state(.ENTER, .FLYING, entity);
 }
 
+slip :: (entity: *Entity) {
+    entity.vel = WORLD_UP * 1.0;
+    entity_state(.ENTER, .SLIPPING, entity);
+}
+
+slip_on_banana_peel_if_slipped :: (entity: *Entity) -> bool {
+    for *peel: context.runtime.entities {
+        if peel.type != .BANANA_PEEL {
+            continue;
+        }
+        if peel.state != .ON_GROUND {
+            continue;
+        }
+        comp1 := entity.pos;
+        comp1.y = 0;
+        comp2 := peel.pos;
+        comp2.y = 0;
+        if distance(comp1, comp2) < 0.15 {
+            slip(entity);
+            peel.pos.x += 200;
+            return true;
+        }
+    }
+    return false;
+}
+
+
 got_punched :: (entity: Entity, puncher: Entity) -> bool {
-    print("Front: %\n", puncher.front);
+    // For now, items on the ground can't get punched
+    if is_item(*entity) && entity.state == .ON_GROUND {
+        return false;
+    }
     punch_extent := puncher.pos + puncher.front * 0.5;
     punch_extent.y = 0;
     comp := entity.pos;
@@ -249,6 +295,14 @@ entity_state :: (mode: Entity_State_Mode, state: Entity_State, entity: *Entity, 
         case .STANDING; {
             if mode == .ENTER {
                 entity.vel = {0, 0, 0};
+                if is_player(entity) == false {
+                    entity.timer = 0;
+                    if entity.aggravated {
+                        entity.frame = 14;
+                    } else {
+                        entity.frame = 10;
+                    }
+                }
 
             } else if mode == .UPDATE {
                 if get_punched_if_punched(entity) {
@@ -264,16 +318,55 @@ entity_state :: (mode: Entity_State_Mode, state: Entity_State, entity: *Entity, 
                 if get_hit_by_projectile_if_hit(entity) {
                     return;
                 }
+                if slip_on_banana_peel_if_slipped(entity) {
+                    return;
+                }
+
+                if is_player(entity) == false {
+                    if entity.aggravated {
+                        if entity.vel == .{0, 0, 0} {
+                            entity.timer = 0;
+                        }
+
+                        dest := context.runtime.player.pos;
+                        dir_to_dest := flat(dest) - flat(entity.pos);
+                        dir_to_dest = normalize(dir_to_dest);
+                        new_velocity := dir_to_dest * entity.s_MOVE_SPEED;
+                        entity.front = dir_to_dest;
+
+                        PUNCH_RANGE :: 0.7;
+                        if distance_flat(entity.pos, dest) < PUNCH_RANGE {
+                            entity_state(.ENTER, .PUNCHING, entity);
+                            return;
+                        }
+                        entity.vel = new_velocity;
+                    }
+                    if entity.vel != .{0, 0, 0} {
+                        entity.timer += delta;
+                        if entity.timer > 0.15 {
+                            base := ifx entity.aggravated then 14 else 10;
+                            entity.frame += 1;
+                            entity.frame = xx (((entity.frame - base) % 4) + base);
+                            entity.timer = 0;
+                        }
+                    }
+                }
             }
         }
 
         case .PUNCHING; {
             if mode == .ENTER {
-                entity.timer = 0;
-                flag_punched_entities(entity, context.runtime.entities);
                 // Zoom effect
                 if is_player(entity) {
+                    entity.timer = 0;
                     player_punch_camera_zoom_tween();
+                    flag_punched_entities(entity, context.runtime.entities);
+                } else {
+                    // Wind up
+                    entity.frame = 0;
+                    entity.timer = 0;
+                    entity.vel = {0, 0, 0};
+                    entity.front = normalize(context.runtime.player.pos - entity.pos);
                 }
 
             } else if mode == .UPDATE {
@@ -289,6 +382,15 @@ entity_state :: (mode: Entity_State_Mode, state: Entity_State, entity: *Entity, 
                     if entity.timer > 0.2 {
                         entity_state(.ENTER, .STANDING, entity);
                     }
+                } else {
+                    entity.timer += delta;
+                    if entity.frame == 0 && entity.timer > 0.125 {
+                        entity.timer = 0;
+                        entity.frame = 1;
+                        flag_punched_entities(entity, context.runtime.entities);
+                    } else if entity.frame == 1 && entity.timer > 0.35 {
+                        entity_state(.ENTER, .STANDING, entity);
+                    }
                 }
             }
         }
@@ -296,6 +398,11 @@ entity_state :: (mode: Entity_State_Mode, state: Entity_State, entity: *Entity, 
         case .PUNCHED; {
             if mode == .ENTER {
                 entity.timer = 0;
+                if is_player(entity) {
+                    head_kick_tween();
+                } else {
+                    entity.aggravated = true;
+                }
 
             } else if mode == .UPDATE {
                 entity.timer += delta;
@@ -334,6 +441,9 @@ entity_state :: (mode: Entity_State_Mode, state: Entity_State, entity: *Entity, 
                 entity.timer = 0;
 
             } else if mode == .UPDATE {
+                if is_item(entity) {
+                    return;
+                }
 
                 entity.timer += delta;
                 if entity.timer > 1.0 {
@@ -408,6 +518,16 @@ entity_state :: (mode: Entity_State_Mode, state: Entity_State, entity: *Entity, 
                 }
             }
         }
+
+        case .SLIPPING; {
+            if mode == .ENTER {
+
+            } else if mode == .UPDATE {
+                if entity.pos.y <= -1 && entity.vel.y <= 0 {
+                    entity_state(.ENTER, .ON_GROUND, entity);
+                }
+            }
+        }
     }
 }
 
@@ -434,6 +554,9 @@ is_on_ground :: (entity: *Entity) -> bool {
 }
 
 entity_update_physics :: (entity: *Entity, delta: float64) {
+    if is_item(entity) {
+        print("Is item. State: %\n", entity.state);
+    }
     // Gravity
     in_air_at_start := !is_on_ground(entity);
     if in_air_at_start {

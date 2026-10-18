@@ -15,6 +15,7 @@ Runtime_State :: struct {
     main_framebuffer: Framebuffer;
 
     shader_texture: Shader;
+    shader_color: Shader;
 
     cube_mesh: Mesh;
     // Dogshit;
@@ -33,7 +34,9 @@ Runtime_State :: struct {
 
     camera: Camera3D;
     player_punch_camera_zoom_offset: float;
-    
+    head_kick_offset: Camera3D = EMPTY_OFFSET_CAMERA;
+    hurt_mask_visibility := 0.0;
+
     tweens: [..] Tween;
     entities: [..] Entity;
 
@@ -213,11 +216,12 @@ on_startup :: () {
 
 
     if !create_shader(*shader_texture, "data/shaders/texture.vert", "data/shaders/texture.frag") {
-        print("Fuck\n");
+        print("Couldn't create texture shader!\n");
     }
-    // load_shader_from_disk(*shader_grid, "source/engine/editor/grid.vert", "source/engine/editor/grid.frag");
-    // load_shader_from_disk(*shader_text, "data/shaders/text.vert", "data/shaders/text.frag");
-    // load_shader_from_disk(*shader_color, "data/shaders/color.vert", "data/shaders/color.frag");
+
+    if !create_shader(*shader_color, "data/shaders/color.vert", "data/shaders/color.frag") {
+        print("Couldn't create color shader!\n");
+    }
 
     use_shader(shader_texture);
     uniform(shader_texture, "texture1", 0);
@@ -225,21 +229,16 @@ on_startup :: () {
     if !success {
         print("Error: failed to load cube texture!\n");
     }
-    // if !create_shader(*shader_texture, "data/shaders/texture.frag", "data/shaders/texture.vert") {
-    //     print("ERROR: Failed to load shader from disk! Frag path: %\tVert path: %\n", "huh", "erm");
-    //     return;
-    // }
 
-    // SDL_ShowCursor(0);
-    // SDL_CaptureMouse(SDL_TRUE);
-    // SDL_SetRelativeMouseMode(SDL_TRUE);
+    SDL_ShowCursor(0);
+    SDL_CaptureMouse(SDL_TRUE);
+    SDL_SetRelativeMouseMode(SDL_TRUE);
     player = create_entity(*entities);
     player.pos = {0, -1, 0};
 
     guy = create_entity(*entities);
     guy.type = .GUY;
-    guy.pos = {2, -1, 0};
-    
+    guy.pos = {1, -1, 0};
 }
 
 head_bob :: () {
@@ -247,6 +246,25 @@ head_bob :: () {
     first := create_tween(*offset, 0.0, 0.1, 0.25);
     next := create_tween(*offset, 0.1, 0.0, 0.25);
     add_tween(first.handle, next.handle, tweens);
+}
+
+
+head_kick_tween :: () {
+    using context.runtime;
+
+    tw_pitch            := create_tween(*head_kick_offset.pitch, 0.0, 10.0, 0.05);
+    tw_roll             := create_tween(*head_kick_offset.roll, 0.0, 0.3, 0.05);
+    tw_pitch_second     := create_tween(*head_kick_offset.pitch, 10, 0.0, 0.1);
+    tw_roll_second      := create_tween(*head_kick_offset.roll, 0.3, 0, 0.1);
+
+    add_tween(tw_pitch.handle, tw_pitch_second.handle, tweens);
+    add_tween(tw_roll.handle, tw_roll_second.handle, tweens);
+
+    if context.runtime.player.hp != 0 {
+        create_tween(*hurt_mask_visibility, 0.5, 0, 0.5);
+    } else {
+        create_tween(*hurt_mask_visibility, 0.5, 0.8, 0.5);
+    }
 }
 
 read :: (ptr: **u8, $T: Type) -> T {

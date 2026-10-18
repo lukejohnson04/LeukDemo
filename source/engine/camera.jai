@@ -9,6 +9,8 @@ Camera3D :: struct {
     right: = Vector3.{1, 0, 0};
 }
 
+EMPTY_OFFSET_CAMERA :: #run create_offset_camera();
+
 create_offset_camera :: () -> Camera3D {
     camera: Camera3D;
     camera.yaw = 0;
@@ -114,7 +116,7 @@ camera_look_with_mouse :: (camera: *Camera3D, y_axis := true) {
 
     // Mouse and joystick. Actually. Lol
     joystick_sensitivity := 2.0;
-    mouse_sensitivity := 0.15;
+    mouse_sensitivity := 0.25;
     
     yaw_move_mouse := input.mouse_motion_x * mouse_sensitivity;
     yaw_move_joystick := input.joystick.right_stick.x * joystick_sensitivity;

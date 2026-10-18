@@ -55,9 +55,10 @@ update_and_render :: (game_memory: [] u8, input_state: *Input_State, window: *SD
         camera_look_with_mouse(*camera);
         player.front = camera.front;
 
-        camera.pos = player.pos + {0, 0.5, 0};
+        EYE_LEVEL :: 0.55;
+        camera.pos = player.pos + {0, EYE_LEVEL, 0};
     }
-    
+
 
     if input.just_pressed[SDL_SCANCODE_GRAVE] {
         no_clip = !no_clip;
@@ -69,7 +70,10 @@ update_and_render :: (game_memory: [] u8, input_state: *Input_State, window: *SD
     render_camera := camera;
     render_camera.pos.y += offset;
     render_camera.pos += camera.front * player_punch_camera_zoom_offset;
-    view := make_look_at_matrix(render_camera.pos, render_camera.pos + render_camera.front, camera.up, false);
+
+    apply_offset_camera(*render_camera, head_kick_offset);
+
+    view := make_look_at_matrix(render_camera.pos, render_camera.pos + render_camera.front, render_camera.up, false);
     view_2d := Matrix4_Identity;
     FOV := 60;
     height_ratio := cast(float32)(WINDOW_WIDTH) / cast(float32)(WINDOW_HEIGHT);
@@ -108,7 +112,11 @@ update_and_render :: (game_memory: [] u8, input_state: *Input_State, window: *SD
 
     
     if input.just_pressed[SDL_SCANCODE_K] {
-        player.item = .BANANA;
+        player.item = .BANANA_PEEL;
+    }
+
+    if input.just_pressed[SDL_SCANCODE_J] {
+        player.item = .GUY;
     }
 
     draw_entities(entities);
@@ -128,6 +136,8 @@ update_and_render :: (game_memory: [] u8, input_state: *Input_State, window: *SD
         // Animation
         if player.item == .BANANA {
             rect.x = 14 * 320;
+        } else if player.item == .BANANA_PEEL {
+            rect.x = 13 * 320;
         } else if player.state == .PUNCHING {
             if player.right_hand {
                 rect.x = 10 * 320;
@@ -180,7 +190,16 @@ update_and_render :: (game_memory: [] u8, input_state: *Input_State, window: *SD
         }
         draw_texture(texture_fists, rect, {0, 40, WINDOW_WIDTH, WINDOW_HEIGHT});
     }
-
+    
+    if hurt_mask_visibility {
+        use_shader(shader_color);
+        uniform(shader_color, "view", view_2d);
+        uniform(shader_color, "projection", projection_2d);
+        uniform(shader_color, "model", Matrix4_Identity);
+        uniform(shader_color, "color", Vector4.{1, 0, 0, hurt_mask_visibility});
+        draw_fill_rect({0, 0, WINDOW_WIDTH, WINDOW_HEIGHT});
+    }
+    
     SDL_GL_SwapWindow(window);
 
     curr_frame_time := cast(float32) seconds_since_init();

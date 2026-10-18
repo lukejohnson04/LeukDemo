@@ -74,14 +74,24 @@ mesh_draw :: (mesh: *Mesh) {
     glDrawArrays(GL_TRIANGLES, 0, xx mesh.vertices.count);
 }
 
-mesh_generate_billboard :: (mesh: *Mesh, rect: Rect, tex: Texture_Handle, radius: float, height: float, pos: Vector3, center_vertically := false, flip_y := false, flip_x := false) {
+mesh_generate_billboard :: (mesh: *Mesh, rect: Rect, tex: Texture_Handle, radius: float, height: float, pos: Vector3, center_vertically := false, flip_y := false, flip_x := false, rotation := 0.0) {
     using context.runtime;
     _rect := rect;
 
-    p1 := pos - camera.right * radius + WORLD_UP * height * (ifx center_vertically then 0.5 else 1.0);
-    p2 := pos + camera.right * radius + WORLD_UP * height * (ifx center_vertically then 0.5 else 1.0);
-    p3 := pos + camera.right * radius - WORLD_UP * height * (ifx center_vertically then 0.5 else 0.0);
-    p4 := pos - camera.right * radius - WORLD_UP * height * (ifx center_vertically then 0.5 else 0.0);
+    right := camera.right;
+
+    if rotation != 0.0 {
+        axis := Vector3.{0.0, 1.0, 0.0};
+        theta : float32 = xx (seconds_since_init() * (PI * 2));
+        half_angle : float32 = theta * 0.5;
+        q := Quaternion.{xyz = axis * sin(half_angle), w = cos(half_angle)};
+        rotate(*right, q);
+    }
+
+    p1 := pos - right * radius + WORLD_UP * height * (ifx center_vertically then 0.5 else 1.0);
+    p2 := pos + right * radius + WORLD_UP * height * (ifx center_vertically then 0.5 else 1.0);
+    p3 := pos + right * radius - WORLD_UP * height * (ifx center_vertically then 0.5 else 0.0);
+    p4 := pos - right * radius - WORLD_UP * height * (ifx center_vertically then 0.5 else 0.0);
 
     if flip_y {
         _rect.y += _rect.h;
