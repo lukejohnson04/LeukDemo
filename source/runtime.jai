@@ -40,6 +40,8 @@ Runtime_State :: struct {
     tweens: [..] Tween;
     entities: [..] Entity;
 
+    music: Sound_Data;
+
     stack_size := 0;
     stack_memory: *void;
     stack_top: *void;
@@ -239,6 +241,14 @@ on_startup :: () {
     guy = create_entity(*entities);
     guy.type = .GUY;
     guy.pos = {1, -1, 0};
+
+
+    // sound_init();
+    // music = load_audio_file("./data/audio/lux_aeterna.ogg");
+    // if !music.loaded exit(1);
+    // start_music(*music);
+
+
 }
 
 head_bob :: () {

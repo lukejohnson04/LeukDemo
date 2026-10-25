@@ -202,13 +202,16 @@ update_and_render :: (game_memory: [] u8, input_state: *Input_State, window: *SD
     
     SDL_GL_SwapWindow(window);
 
+
     curr_frame_time := cast(float32) seconds_since_init();
     delta = xx (curr_frame_time - prev_frame_time);
     prev_frame_time = curr_frame_time;
     global_timer += xx delta;
 
-
     reset_temporary_storage();
+
+    // Sound.update();
+
     return 1;
 }
 
@@ -224,7 +227,12 @@ VSYNC :: true;
 #load "engine/render/render.jai";
 #load "engine/math.jai";
 #load "engine/tween.jai";
+#load "engine/sound.jai";
 
+using Sound :: #import "Sound_Player"(VERBOSE = false);
+
+// For "get_path_of_running_executable()"
+#import "System";
 #import "Basic";
 #import "String";
 #import "SDL";

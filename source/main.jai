@@ -4,6 +4,7 @@ window : *SDL_Window;
 #import "Remap_Context";
 
 main :: () {
+
     #if OS == .WINDOWS {
         Windows :: #import "Windows";
         Windows.SetProcessDPIAware();
@@ -91,6 +92,11 @@ main :: () {
     just_reloaded_dll := false;
     old_write_time := global_game_code.LastWriteTime;
 
+    // sound_init();
+    // music: Sound_Data;
+    // music = load_audio_file("./data/audio/pizzaparlorclubpenguin.ogg");
+    // if !music.loaded exit(1);
+    // start_music(*music);
     while input.just_closed_window == false {
         curr_time := seconds_since_init();
         time := curr_time - last_refresh_time;
@@ -119,6 +125,7 @@ main :: () {
         poll_input(*input);
         if global_game_code.UpdateAndRender != null {
             global_game_code.UpdateAndRender(game_memory, *input, window, *just_reloaded_dll, imgui_context);
+            // Sound.update();
         }
     }
 
@@ -142,6 +149,12 @@ VSYNC :: true;
 #import "File";
 #import "stb_image";
 
+using Sound :: #import "Sound_Player"(VERBOSE = false);
+
+// For "get_path_of_running_executable()"
+#import "System";
+
+#load "engine/sound.jai";
 #load "engine/imgui.jai";
 #load "engine/math.jai";
 #load "engine/input.jai";
